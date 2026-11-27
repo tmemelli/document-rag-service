@@ -415,91 +415,6 @@ async def upload_document(
     return DocumentResponse.model_validate(refreshed_document)
 
 
-@api_router.post(
-    "/v1/rag/query",
-    response_model=RagQueryResponse,
-    tags=["RAG"],
-    summary="Query authenticated user's documents",
-    dependencies=[Depends(enforce_rag_rate_limit)],
-)
-async def query_rag(
-    payload: RagQueryRequest,
-    current_user: CurrentUser,
-    rag_service: RagServiceDependency,
-) -> RagQueryResponse:
-    """
-    Answer a question using documents owned by the authenticated user.
-
-    Args:
-        payload: RAG query configuration and selected document IDs.
-        current_user: Authenticated user resolved from the Bearer token.
-        rag_service: Request-scoped RAG orchestration service.
-
-    Returns:
-        Generated answer and RAG observability information.
-
-    Raises:
-        HTTPException: If selected documents are unavailable to the user or
-            the RAG request is otherwise invalid.
-    """
-
-    try:
-        result = await rag_service.answer(
-            user_id=current_user.id,
-            document_ids=payload.document_ids,
-            query=payload.query,
-            language=payload.language,
-            limit=payload.limit,
-            neighbor_window=payload.neighbor_window,
-            transform_query=payload.transform_query,
-        )
-    except ValueError as exc:
-        message = str(exc)
-
-        if message == "One or more selected documents are invalid":
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="One or more selected documents were not found",
-            ) from exc
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=message,
-        ) from exc
-
-    return RagQueryResponse(
-        answer=result.answer,
-        sources=result.sources,
-        retrieval_strategy=result.retrieval_strategy,
-        retrieval_queries=result.retrieval_queries,
-        retrieval_hits=[
-            RetrievalHitResponse(
-                document_id=hit.document_id,
-                document_title=hit.document_title,
-                chunk_index=hit.chunk_index,
-                score=hit.score,
-                best_similarity=hit.best_similarity,
-                matched_query_indexes=list(
-                    hit.matched_query_indexes,
-                ),
-            )
-            for hit in result.retrieval_hits
-        ],
-        context_chunks=[
-            ContextChunkResponse(
-                document_id=chunk.document_id,
-                document_title=chunk.document_title,
-                chunk_index=chunk.chunk_index,
-                role=chunk.role,
-            )
-            for chunk in result.context_chunks
-        ],
-        context_chunks_count=result.context_chunks_count,
-        context_characters=result.context_characters,
-        max_context_characters=result.max_context_characters,
-    )
-
-
 @api_router.get(
     "/v1/documents/{document_id}",
     response_model=DocumentResponse,
@@ -632,6 +547,91 @@ async def delete_documents(
 
     return Response(
         status_code=status.HTTP_204_NO_CONTENT,
+    )
+
+
+@api_router.post(
+    "/v1/rag/query",
+    response_model=RagQueryResponse,
+    tags=["RAG"],
+    summary="Query authenticated user's documents",
+    dependencies=[Depends(enforce_rag_rate_limit)],
+)
+async def query_rag(
+    payload: RagQueryRequest,
+    current_user: CurrentUser,
+    rag_service: RagServiceDependency,
+) -> RagQueryResponse:
+    """
+    Answer a question using documents owned by the authenticated user.
+
+    Args:
+        payload: RAG query configuration and selected document IDs.
+        current_user: Authenticated user resolved from the Bearer token.
+        rag_service: Request-scoped RAG orchestration service.
+
+    Returns:
+        Generated answer and RAG observability information.
+
+    Raises:
+        HTTPException: If selected documents are unavailable to the user or
+            the RAG request is otherwise invalid.
+    """
+
+    try:
+        result = await rag_service.answer(
+            user_id=current_user.id,
+            document_ids=payload.document_ids,
+            query=payload.query,
+            language=payload.language,
+            limit=payload.limit,
+            neighbor_window=payload.neighbor_window,
+            transform_query=payload.transform_query,
+        )
+    except ValueError as exc:
+        message = str(exc)
+
+        if message == "One or more selected documents are invalid":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="One or more selected documents were not found",
+            ) from exc
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=message,
+        ) from exc
+
+    return RagQueryResponse(
+        answer=result.answer,
+        sources=result.sources,
+        retrieval_strategy=result.retrieval_strategy,
+        retrieval_queries=result.retrieval_queries,
+        retrieval_hits=[
+            RetrievalHitResponse(
+                document_id=hit.document_id,
+                document_title=hit.document_title,
+                chunk_index=hit.chunk_index,
+                score=hit.score,
+                best_similarity=hit.best_similarity,
+                matched_query_indexes=list(
+                    hit.matched_query_indexes,
+                ),
+            )
+            for hit in result.retrieval_hits
+        ],
+        context_chunks=[
+            ContextChunkResponse(
+                document_id=chunk.document_id,
+                document_title=chunk.document_title,
+                chunk_index=chunk.chunk_index,
+                role=chunk.role,
+            )
+            for chunk in result.context_chunks
+        ],
+        context_chunks_count=result.context_chunks_count,
+        context_characters=result.context_characters,
+        max_context_characters=result.max_context_characters,
     )
 
 

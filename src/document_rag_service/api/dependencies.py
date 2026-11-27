@@ -390,9 +390,7 @@ def get_ingestion_service(
         chunking_service,
         session_factory=session_factory,
         processing_lease_seconds=settings.document_processing_lease_seconds,
-        processing_heartbeat_seconds=(
-            settings.document_processing_heartbeat_seconds
-        ),
+        processing_heartbeat_seconds=(settings.document_processing_heartbeat_seconds),
     )
 
 

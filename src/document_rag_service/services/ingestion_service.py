@@ -37,11 +37,8 @@ from document_rag_service.services.text_extraction_service import (
 
 _MAX_DIAGNOSTIC_MESSAGE_LENGTH = 4_000
 
-_BEARER_TOKEN_PATTERN = re.compile(
-    r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]+"
-)
-_SECRET_ASSIGNMENT_PATTERN = re.compile(
-    r"""(?ix)
+_BEARER_TOKEN_PATTERN = re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]+")
+_SECRET_ASSIGNMENT_PATTERN = re.compile(r"""(?ix)
     (
         \b(?:
             password|passwd|pwd|secret|api[_-]?key|api[_-]?token|
@@ -56,11 +53,8 @@ _SECRET_ASSIGNMENT_PATTERN = re.compile(
         |
         [^,\s;}\]&]+
     )
-    """
-)
-_URL_CREDENTIAL_PATTERN = re.compile(
-    r"(?i)([a-z][a-z0-9+.-]*://[^:/\s]+:)[^@\s]+(@)"
-)
+    """)
+_URL_CREDENTIAL_PATTERN = re.compile(r"(?i)([a-z][a-z0-9+.-]*://[^:/\s]+:)[^@\s]+(@)")
 _CLOUDFLARE_STATUS_PATTERN = re.compile(r"\bstatus=(\d{3})\b")
 
 
@@ -279,8 +273,7 @@ class IngestionService:
             raise ValueError(f"Document {document_id} not found")
 
         attempt_number = (
-            await self._status_history.get_latest_attempt_number(document_id)
-            or 1
+            await self._status_history.get_latest_attempt_number(document_id) or 1
         )
         processing_token = uuid4().hex
 
@@ -292,9 +285,7 @@ class IngestionService:
         )
 
         if document is None:
-            raise ValueError(
-                f"Document {document_id} is not available for processing"
-            )
+            raise ValueError(f"Document {document_id} is not available for processing")
 
         await self._status_history.create(
             document_id=document.id,
@@ -393,9 +384,7 @@ class IngestionService:
     def _next_processing_lease_expiration(self) -> datetime:
         """Return the UTC expiration timestamp for a newly renewed lease."""
 
-        return datetime.now(UTC) + timedelta(
-            seconds=self._processing_lease_seconds
-        )
+        return datetime.now(UTC) + timedelta(seconds=self._processing_lease_seconds)
 
     def _start_processing_heartbeat(
         self,
@@ -453,9 +442,7 @@ class IngestionService:
                         document_id=document_id,
                         user_id=user_id,
                         processing_token=processing_token,
-                        lease_expires_at=(
-                            self._next_processing_lease_expiration()
-                        ),
+                        lease_expires_at=(self._next_processing_lease_expiration()),
                     )
 
                     if not renewed:
@@ -542,8 +529,7 @@ class IngestionService:
             return
 
         attempt_number = (
-            await self._status_history.get_latest_attempt_number(document.id)
-            or 1
+            await self._status_history.get_latest_attempt_number(document.id) or 1
         )
 
         await self._status_history.create(
@@ -615,9 +601,7 @@ class IngestionService:
             "exception_message": exception_message,
         }
 
-        details.update(
-            cls._extract_cloudflare_error_details(raw_exception_message)
-        )
+        details.update(cls._extract_cloudflare_error_details(raw_exception_message))
 
         return details
 
@@ -652,10 +636,7 @@ class IngestionService:
         )
 
         if len(sanitized) > _MAX_DIAGNOSTIC_MESSAGE_LENGTH:
-            return (
-                sanitized[: _MAX_DIAGNOSTIC_MESSAGE_LENGTH - 3]
-                + "..."
-            )
+            return sanitized[: _MAX_DIAGNOSTIC_MESSAGE_LENGTH - 3] + "..."
 
         return sanitized
 
@@ -687,9 +668,7 @@ class IngestionService:
             "provider": "cloudflare",
         }
 
-        status_match = _CLOUDFLARE_STATUS_PATTERN.search(
-            raw_exception_message
-        )
+        status_match = _CLOUDFLARE_STATUS_PATTERN.search(raw_exception_message)
 
         if status_match is not None:
             details["http_status"] = int(status_match.group(1))

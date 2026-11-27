@@ -59,4 +59,9 @@ async def root_head() -> Response:
     return Response(status_code=204)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> Response:
+    return Response(status_code=204)
+
+
 app.include_router(api_router)
